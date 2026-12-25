@@ -110,5 +110,3 @@ AI Engineer | Automation | Agentic AI | Generative AI
 MRS Automation Internship – Week 02, Task 02
 
 ---
-
-*This project demonstrates how AI and workflow automation can be combined to build an automated news collection, analysis, and distribution system.*

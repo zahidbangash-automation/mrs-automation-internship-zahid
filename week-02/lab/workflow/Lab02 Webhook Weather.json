@@ -1,0 +1,225 @@
+{
+  "name": "Lab02 Webhook Weather",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lab02-weather",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -736,
+        -16
+      ],
+      "id": "b3b31ffc-cae3-4edb-8daf-5c02aaa210df",
+      "name": "Webhook",
+      "webhookId": "84959553-1f30-4a7f-b02f-bd1b6cec51c3"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        -112
+      ],
+      "id": "91c62191-197a-4e4a-811c-2d0a4cd5ede0",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const city = $input.first().json.body.city;\n\nconst cities = {\n  lahore: {\n    latitude: 31.5204,\n    longitude: 74.3587\n  },\n  karachi: {\n    latitude: 24.8607,\n    longitude: 67.0011\n  },\n  okara: {\n    latitude: 30.8138,\n    longitude: 73.4534\n  }\n};\n\nconst location = cities[city.toLowerCase().trim()];\n\nif (!location) {\n  return [{\n    json: {\n      success: false,\n      message: \"City not supported\",\n      city\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    success: true,\n    city,\n    latitude: location.latitude,\n    longitude: location.longitude\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        -16
+      ],
+      "id": "f1996de0-dc69-4903-a9d4-b95bbfa2c188",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "20e45e93-4ce8-421d-8a65-5566dab46841",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -256,
+        -128
+      ],
+      "id": "f0ab7083-3dcb-4d74-89ad-0bc14d4c2447",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ $json.latitude }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ $json.longitude }}"
+            },
+            {
+              "name": "current",
+              "value": "=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"
+            },
+            {
+              "name": "timezone",
+              "value": "auto"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -192,
+        96
+      ],
+      "id": "c436551d-9afa-4777-af10-61cb11dbca37",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const weather = $json.current;\n\nconst city = $(\"If\").first().json.city;\n\nconst weatherCodes = {\n  0: \"Clear Sky\",\n  1: \"Mainly Clear\",\n  2: \"Partly Cloudy\",\n  3: \"Overcast\",\n  45: \"Foggy\",\n  48: \"Depositing Rime Fog\",\n  51: \"Light Drizzle\",\n  53: \"Moderate Drizzle\",\n  55: \"Dense Drizzle\",\n  61: \"Light Rain\",\n  63: \"Moderate Rain\",\n  65: \"Heavy Rain\",\n  71: \"Light Snow\",\n  80: \"Rain Showers\",\n  95: \"Thunderstorm\"\n};\n\nreturn [\n  {\n    json: {\n      city: city,\n      temperature: weather.temperature_2m + \"°C\",\n      feels_like: weather.apparent_temperature + \"°C\",\n      humidity: weather.relative_humidity_2m + \"%\",\n      condition: weatherCodes[weather.weather_code] || \"Unknown\",\n      wind_speed: weather.wind_speed_10m + \" km/h\",\n      precipitation: weather.precipitation + \" mm\",\n      time: weather.time\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        96
+      ],
+      "id": "70e01427-a35d-440f-9df9-7f2c0b11abfe",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        16,
+        -112
+      ],
+      "id": "2a8ba283-c46b-42cb-8d99-ea58dee43320",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "35581e82-c1c9-4ce1-aa0f-98a262ea9f52",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "EWJFdsrkolPyTjKi",
+  "tags": []
+}
