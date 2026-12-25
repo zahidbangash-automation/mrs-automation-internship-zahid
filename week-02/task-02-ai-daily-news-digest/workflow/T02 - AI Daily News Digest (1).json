@@ -1,0 +1,590 @@
+{
+  "name": "T02 - AI Daily News Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1184,
+        -176
+      ],
+      "id": "acb4d58e-22a4-4d43-bb2a-1bdf2bdafedf",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://huggingface.co/blog/feed.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -576,
+        -384
+      ],
+      "id": "d738d89d-4531-43e4-94b4-2d062b5b4f93",
+      "name": "RSS Read",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://blog.google/innovation-and-ai/models-and-research/google-labs/rss/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -608,
+        -192
+      ],
+      "id": "fc6c2d86-1de4-425f-9a95-1a10af84cd47",
+      "name": "RSS Read1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://openai.com/news/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -624,
+        -48
+      ],
+      "id": "da203296-d301-482a-9405-b375d2377673",
+      "name": "RSS Read2",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://hn.algolia.com/api/v1/search_by_date",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "artificial intelligence"
+            },
+            {
+              "name": "tags",
+              "value": "story"
+            },
+            {
+              "name": "hitsPerPage",
+              "value": "25"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -624,
+        192
+      ],
+      "id": "38ca0e83-c020-4de4-a7bd-2da77010f96d",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        -16,
+        -160
+      ],
+      "id": "393eaefb-e7f3-47e7-a27f-448cd876b9e5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "link",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -272
+      ],
+      "id": "55e1f17b-0592-4d62-83ec-ca523fe01079",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "hits",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        -368,
+        352
+      ],
+      "id": "b88d797f-0735-4474-90d8-2e653c3608eb",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "797288c9-da9f-4e78-aba3-a87e30cbb3a5",
+              "name": "title",
+              "value": "={{ $json.hits.title }}",
+              "type": "string"
+            },
+            {
+              "id": "dea74cc9-58cd-459c-ada3-c093e9b50f0f",
+              "name": "link",
+              "value": "={{ $json.hits.url }}",
+              "type": "string"
+            },
+            {
+              "id": "b1f9743e-05ad-40cd-90f2-9741100d1b15",
+              "name": "author",
+              "value": "={{ $json.hits.author }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -208,
+        48
+      ],
+      "id": "a0f5d536-875c-485c-a202-867373f8b5f4",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "029bc8a8-fbde-41a6-a77d-74b73ac2f17e",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5d44dc18-c1ac-46ca-b391-f0cad6822fae",
+              "leftValue": "={{ $json.link }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        272,
+        64
+      ],
+      "id": "305f01cb-e1b3-45be-809e-ffdfc4a56d6f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -528
+      ],
+      "id": "71a299fa-3fd4-4e88-8e40-867f764fdb50",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "Gemini 3 Flash Preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert AI news analyst specializing in Artificial Intelligence, Generative AI, Machine Learning, LLMs, Robotics, and Agentic AI.\n\nAnalyze the following news article carefully.\n\nARTICLE TITLE:\n{{ $json.title }}\n\nARTICLE CONTENT:\n{{ $json.story_text || $json.content || \"Article content is not available.\" }}\n\nARTICLE URL:\n{{ $json.link || $json.url }}\n\nReturn your analysis using the following structure:\n\n## 1. NEWS SUMMARY\nWrite a clear summary of the news in 3-5 sentences.\n\n## 2. KEY DEVELOPMENTS\nIdentify the most important developments or announcements.\n\n## 3. WHY IT MATTERS\nExplain why this news is important for the AI industry.\n\n## 4. INDUSTRY IMPACT\nExplain its potential impact on AI researchers, developers, businesses, and users.\n\n## 5. KEY TAKEAWAYS\nProvide 3 concise bullet points.\n\n## 6. ORIGINAL SOURCE\nInclude the original article URL.\n\nIMPORTANT RULES:\n- Use simple, professional English.\n- Do not invent facts or statistics.\n- If information is unavailable, explicitly mention it.\n- Distinguish confirmed facts from speculation.\n- Avoid unnecessary repetition.\n- Keep the analysis informative and concise."
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        -624
+      ],
+      "id": "e7986dd9-db3a-4c48-8ac3-9390e8057f14",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fw9WByCctO7XiSjT",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.content?.parts?.[0]?.text;\n\nif (!raw || typeof raw !== 'string') {\n  throw new Error('AI response is missing or invalid');\n}\n\n// Remove Markdown code fences\nconst cleaned = raw\n  .replace(/```json\\s*/gi, '')\n  .replace(/```\\s*/g, '')\n  .trim();\n\n// Parse AI-generated JSON\nlet analysis;\n\ntry {\n  analysis = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error('Invalid JSON returned by AI: ' + error.message);\n}\n\n// Ensure the result is an object\nif (\n  !analysis ||\n  typeof analysis !== 'object' ||\n  Array.isArray(analysis)\n) {\n  analysis = { analysis: analysis };\n}\n\n// Return valid n8n output\nreturn {\n  json: {\n    ...$json,\n    analysis: analysis\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -368
+      ],
+      "id": "716f7539-afa0-4ba6-b13d-8356bfa802cd",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst originalArticles = $('Limit').all();\n\nconst toText = (value) => {\n  if (typeof value === \"string\") return value;\n  if (value == null) return \"\";\n  if (Array.isArray(value)) return value.join(\", \");\n\n  if (typeof value === \"object\") {\n    return Object.entries(value)\n      .map(([key, val]) => `${key}: ${val}`)\n      .join(\"; \");\n  }\n\n  return String(value);\n};\n\nconst articles = items.map((item, index) => {\n  const raw = item.json.content?.parts?.[0]?.text || \"\";\n\n  const cleaned = raw\n    .replace(/```json\\s*/gi, \"\")\n    .replace(/```\\s*/g, \"\")\n    .trim();\n\n  let data = {};\n\n  try {\n    data = JSON.parse(cleaned);\n  } catch (error) {\n    data = {};\n  }\n\n  const original = originalArticles[index]?.json || {};\n\n  return {\n    title: original.title || \"Untitled Article\",\n    link: original.link || original.url || \"#\",\n    published: original.pubDate || original.created_at || \"\",\n    summary: toText(data.NEWS_SUMMARY || data.news_summary || data.summary),\n    key_developments: data.KEY_DEVELOPMENTS || data.key_developments || [],\n    why_it_matters: toText(data.WHY_IT_MATTERS || data.why_it_matters),\n    industry_impact: toText(data.INDUSTRY_IMPACT || data.industry_impact),\n    key_takeaways: data.KEY_TAKEAWAYS || data.key_takeaways || []\n  };\n}).filter(article => article.summary.trim().length > 0);\n\nreturn [{\n  json: {\n    total_articles: articles.length,\n    generated_at: new Date().toISOString(),\n    articles\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        288
+      ],
+      "id": "688729c2-c72e-4acd-a58a-17fc4cc2d620",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst articles = data.articles || [];\n\nconst articlesHTML = articles.map((article, index) => {\n  const title = article.title || \"Untitled Article\";\n  const link = article.link || \"#\";\n  const summary = article.summary || \"Summary unavailable\";\n\n  const developments = Array.isArray(article.key_developments)\n    ? article.key_developments\n        .map(item => `<li>${item}</li>`)\n        .join(\"\")\n    : \"\";\n\n  const takeaways = Array.isArray(article.key_takeaways)\n    ? article.key_takeaways\n        .map(item => `<li>${item}</li>`)\n        .join(\"\")\n    : \"\";\n\n  const impact = article.industry_impact\n    ? typeof article.industry_impact === \"object\"\n      ? Object.entries(article.industry_impact)\n          .map(([key, value]) => `<li><strong>${key}:</strong> ${value}</li>`)\n          .join(\"\")\n      : `<p>${article.industry_impact}</p>`\n    : \"\";\n\n  return `\n    <div style=\"background:#ffffff; padding:24px; margin-bottom:24px;\n                border-radius:10px; border:1px solid #e5e7eb;\">\n\n      <h2 style=\"color:#1d4ed8; font-size:20px;\">\n        ${index + 1}. ${title}\n      </h2>\n\n      <p>\n        <a href=\"${link}\" style=\"color:#2563eb;\">\n          Read Original Article\n        </a>\n      </p>\n\n      <h3>News Summary</h3>\n      <p>${summary}</p>\n\n      <h3>Key Developments</h3>\n      <ul>${developments}</ul>\n\n      <h3>Why It Matters</h3>\n      <p>${article.why_it_matters || \"Not available\"}</p>\n\n      <h3>Industry Impact</h3>\n      <ul>${impact}</ul>\n\n      <h3>Key Takeaways</h3>\n      <ul>${takeaways}</ul>\n\n    </div>\n  `;\n}).join(\"\");\n\nconst html = `\n<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n</head>\n\n<body style=\"margin:0; padding:30px; background:#f3f4f6;\n             font-family:Arial,sans-serif; color:#1f2937;\">\n\n<div style=\"max-width:800px; margin:auto;\">\n\n  <div style=\"background:#111827; color:white; padding:30px;\n              border-radius:12px; text-align:center;\">\n\n    <h1>AI Daily News Digest</h1>\n    <p>Your daily update on Artificial Intelligence</p>\n    <p>Total Articles: ${data.total_articles || articles.length}</p>\n\n  </div>\n\n  <div style=\"margin-top:25px;\">\n    ${articlesHTML}\n  </div>\n\n  <p style=\"text-align:center; color:#6b7280; font-size:12px;\">\n    Generated automatically by AI Daily News Digest.\n  </p>\n\n</div>\n</body>\n</html>\n`;\n\nreturn [{\n  json: {\n    subject: \"AI Daily News Digest\",\n    html,\n    total_articles: articles.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        320
+      ],
+      "id": "9ae8065d-e6c4-48c0-9f90-08b2c5dec5dd",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "chatId": "6294161694",
+        "text": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1552,
+        -160
+      ],
+      "id": "4a5ebca6-5c24-4c19-b778-7b317dce3081",
+      "name": "Send a text message",
+      "webhookId": "8530afc7-2380-44a3-8f02-379e927099d2",
+      "credentials": {
+        "telegramApi": {
+          "id": "Do7onT1LhfLyGWCq",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the complete HTML digest\nconst html = $('Code in JavaScript2').first().json.html;\n\nif (!html) {\n  throw new Error('HTML digest not found in Code in JavaScript2');\n}\n\n// Convert HTML to readable plain text\nconst text = html\n  .replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n  .replace(/<head[\\s\\S]*?<\\/head>/gi, '')\n  .replace(/<br\\s*\\/?>/gi, '\\n')\n  .replace(/<\\/p>/gi, '\\n\\n')\n  .replace(/<\\/h[1-6]>/gi, '\\n\\n')\n  .replace(/<\\/div>/gi, '\\n')\n  .replace(/<[^>]*>/g, '')\n  .replace(/&nbsp;/g, ' ')\n  .replace(/&amp;/g, '&')\n  .replace(/&lt;/g, '<')\n  .replace(/&gt;/g, '>')\n  .replace(/&quot;/g, '\"')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\n// Split into Telegram-safe messages\nconst chunks = [];\nconst maxLength = 3800;\n\nfor (let i = 0; i < text.length; i += maxLength) {\n  chunks.push(text.slice(i, i + maxLength));\n}\n\n// Return one item per message\nreturn chunks.map((chunk, index) => ({\n  json: {\n    text: chunk,\n    part: index + 1,\n    total_parts: chunks.length\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        208
+      ],
+      "id": "8766cc6d-33bb-46fc-be32-946d07fb068f",
+      "name": "Split Telegram Messages"
+    },
+    {
+      "parameters": {
+        "sendTo": "zahidbangash159@gmail.com",
+        "subject": "AI Daily News Digest – Daily AI Updates",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        -320
+      ],
+      "id": "e0fd921e-6b9e-428d-b435-fa783d03b448",
+      "name": "Send a message",
+      "webhookId": "d9ff9384-f006-4c27-b541-2963dd3cf6e9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "et06EIAvjYNEnS9Y",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Read2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Telegram Messages": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Split Telegram Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Karachi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "120812e1-ae5a-4622-88a9-91aa8b073e93",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "hdzAciFOVOXEqLYx",
+  "tags": []
+}
