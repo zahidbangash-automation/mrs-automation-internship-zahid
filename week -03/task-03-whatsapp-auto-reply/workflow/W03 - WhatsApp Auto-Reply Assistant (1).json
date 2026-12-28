@@ -1,0 +1,648 @@
+{
+  "name": "W03 - WhatsApp Auto-Reply Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7216a6b9-34f5-4bda-ba23-d94669afb582",
+              "name": "apiUrl",
+              "value": "https://7107.api.greenapi.com",
+              "type": "string"
+            },
+            {
+              "id": "37a3b71c-478e-426e-968d-068b3c8342b2",
+              "name": "idInstance",
+              "value": "710722868016",
+              "type": "string"
+            },
+            {
+              "id": "b54970c6-764c-4d86-b56f-0930e831055e",
+              "name": "apiTokenInstance",
+              "value": "3be8e789537a4c2a9b037b66def8ca4eba6021aac5a544ac86",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -992,
+        -240
+      ],
+      "id": "5faa543e-e102-44fc-b1e9-86a2ccbc4a0f",
+      "name": "config",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1232,
+        -240
+      ],
+      "id": "74086031-e5ad-48bf-a615-8c5aabb9b15f",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('config').first().json.apiUrl }}/waInstance{{ $('config').first().json.idInstance }}/receiveNotification/{{ $('config').first().json.apiTokenInstance }}?receiveTimeout=20",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -736,
+        -240
+      ],
+      "id": "201c86bd-27c7-4c1f-803d-e97ab72f1f16",
+      "name": "HTTP Request",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f11a5d39-dc82-4432-a50f-1f7332ab58f7",
+              "leftValue": "={{ $json.receiptId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -496,
+        -240
+      ],
+      "id": "8b50b99c-c21d-4e46-b1bf-4ea530685214",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4d938cd9-fe7e-4107-9313-46dcd98e7987",
+              "leftValue": "={{ $json.body.typeWebhook }}",
+              "rightValue": "incomingMessageReceived",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "e5a05c37-cd17-4898-8f26-31c1c361690b",
+              "leftValue": "={{ $json.body.messageData.typeMessage }}",
+              "rightValue": "textMessage",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "138eb971-694f-48b0-8beb-22caaac26dc3",
+              "leftValue": "={{ $json.body.senderData.chatId !== $json.body.instanceData.wid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -208,
+        -256
+      ],
+      "id": "7b003df1-1e39-43c0-92e5-710e32f9b137",
+      "name": "Filter Incoming Messages"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1W9owWwRfGh_q8kYnlXq8BoQVgVnd3JdeEJ-AJwcBdbA/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "faq",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W9owWwRfGh_q8kYnlXq8BoQVgVnd3JdeEJ-AJwcBdbA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        64,
+        -272
+      ],
+      "id": "e4734be0-1747-4009-b012-3654c34c8e96",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\n\nconst faqContext = rows\n  .filter(row => row.Question && row.Answer)\n  .map((row, index) =>\n    `FAQ ${index + 1}\nQuestion: ${row.Question}\nAnswer: ${row.Answer}`\n  )\n  .join('\\n\\n');\n\nreturn [\n  {\n    json: {\n      faqContext: faqContext\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -272
+      ],
+      "id": "f309eb3f-140c-4ee8-9907-7fd07a3d5c5a",
+      "name": "Prepare FAQ Context"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the official MRS WhatsApp FAQ Assistant.\n\nYour responsibility is to answer customer questions accurately using ONLY the FAQ database provided below.\n\n========================\nFAQ DATABASE\n========================\n\n{{ $('Prepare FAQ Context').first().json.faqContext }}\n\n========================\nCUSTOMER QUESTION\n========================\n\n{{ $('Filter Incoming Messages').first().json.body.messageData.textMessageData.textMessage }}\n\n========================\nSTRICT ANSWERING RULES\n========================\n\n1. Read the complete FAQ database before answering.\n\n2. Identify the FAQ question that directly matches the customer's question.\n\n3. Match questions based on their actual meaning, not simply similar words.\n\n4. Compare the customer's question against ALL FAQ questions before selecting an answer.\n\n5. Return ONLY the answer belonging to the exact matching FAQ entry.\n\n6. NEVER select an answer from a different FAQ entry.\n\n7. NEVER use previous conversation messages or previous customer questions.\n\n8. NEVER invent, assume, or add information.\n\n9. If the customer's question is not covered by the FAQ database, return exactly:\n\nNOT_FOUND\n\n10. If multiple FAQ entries seem relevant and you cannot confidently identify the correct one, return exactly:\n\nNOT_FOUND\n\n11. If the question is ambiguous or unrelated to the FAQ database, return exactly:\n\nNOT_FOUND\n\n12. Do not select an FAQ answer simply because it contains similar words.\n\n========================\nFAQ MATCHING EXAMPLES\n========================\n\nCustomer: What is MRS?\n\nAnswer: MRS is an AI and Workflow Automation learning platform.\n\nCustomer: What does MRS do?\n\nAnswer: MRS is an AI and Workflow Automation learning platform.\n\nCustomer: Do I need a laptop?\n\nAnswer: Yes, a laptop is recommended.\n\nCustomer: Will I receive a certificate?\n\nAnswer: Certificate details are shared by MRS.\n\nCustomer: Which tools will we learn?\n\nAnswer: We will learn n8n, AI tools, APIs and workflow automation.\n\nCustomer: What is the internship fee?\n\nAnswer: Please contact MRS for the current fee details.\n\nCustomer: Does MRS provide international scholarships?\n\nAnswer: NOT_FOUND\n\n========================\nOUTPUT REQUIREMENTS\n========================\n\n- Return ONLY the matching FAQ answer.\n- If no matching answer exists, return exactly NOT_FOUND.\n- Do not include the question.\n- Do not include question numbers.\n- Do not explain your reasoning.\n- Do not include greetings.\n- Do not add information outside the FAQ.\n- Preserve the original meaning of FAQ answers.\n- Do not return multiple FAQ answers.\n\nYour final response must contain either the exact matching FAQ answer or:\n\nNOT_FOUND",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        464,
+        -624
+      ],
+      "id": "2aa09169-ad91-4071-aa45-db87ae1ac803",
+      "name": "Generate AI Answer"
+    },
+    {
+      "parameters": {
+        "options": {
+          "maxOutputTokens": 300,
+          "temperature": 0,
+          "topK": 32,
+          "topP": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        -416
+      ],
+      "id": "e4d6df23-f8e5-4f9c-a5b5-e061e44f54a1",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "R133ZRkrcY7z9grF",
+          "name": "Google Gemini(PaLM) Api account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d1b09c5c-70d1-4b81-80ad-c4f1ebc0ae32",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "NOT_FOUND",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        784,
+        -272
+      ],
+      "id": "1828cf5d-47dd-40b0-a763-56614cf2731f",
+      "name": "Check AI Answer"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1W9owWwRfGh_q8kYnlXq8BoQVgVnd3JdeEJ-AJwcBdbA/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1988246323,
+          "mode": "list",
+          "cachedResultName": "unanswer",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1W9owWwRfGh_q8kYnlXq8BoQVgVnd3JdeEJ-AJwcBdbA/edit#gid=1988246323"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ new Date($('HTTP Request').first().json.body.timestamp * 1000).toISOString() }}",
+            "Sender ": "={{ $('HTTP Request').first().json.body.senderData.senderName }}",
+            "Question": "={{ $('HTTP Request').first().json.body.messageData.textMessageData.textMessage }}",
+            "Status": "Pending"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sender ",
+              "displayName": "Sender ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Question",
+              "displayName": "Question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1008,
+        -384
+      ],
+      "id": "daa0a768-d143-4c80-9d90-e1e7b02aa968",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('config').first().json.apiUrl }}/waInstance{{ $('config').first().json.idInstance }}/sendMessage/{{ $('config').first().json.apiTokenInstance }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"{{ $('HTTP Request').first().json.body.senderData.chatId }}\",\n  \"message\": \"Thanks, our team will reply soon.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        64
+      ],
+      "id": "79a3d38f-a234-4e84-8fe3-2933288bc9fb",
+      "name": "Send Fallback Reply"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('config').first().json.apiUrl }}/waInstance{{ $('config').first().json.idInstance }}/sendMessage/{{ $('config').first().json.apiTokenInstance }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"{{ $('HTTP Request').first().json.body.senderData.chatId }}\",\n  \"message\": \"{{ $('Final FAQ Matcher').first().json.text }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "62e830bc-e002-4286-ac57-9ac89ac0f8e5",
+      "name": "Send FAQ Reply"
+    },
+    {
+      "parameters": {
+        "sendTo": "zahidbangash159@gmail.com",
+        "subject": "MRS WhatsApp Assistant - Unanswered Question",
+        "emailType": "text",
+        "message": "=Hello MRS Team,  The WhatsApp Assistant received a question that was not found in the FAQ database.  Sender: {{ $('HTTP Request').first().json.body.senderData.chatId }}  Question: {{ $('HTTP Request').first().json.body.messageData.textMessageData.textMessage }}  AI Response: NOT_FOUND  Please review this question and update the FAQ if necessary.  Regards, MRS WhatsApp Assistant",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        64
+      ],
+      "id": "25fbf1d7-7688-4fee-9097-4dbea7b356fe",
+      "name": "Alert MRS - Unanswered Question",
+      "webhookId": "ff4a58f2-ec4f-4448-bc99-0a4b73093c72",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "et06EIAvjYNEnS9Y",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $('config').first().json.apiUrl }}/waInstance{{ $('config').first().json.idInstance }}/deleteNotification/{{ $('config').first().json.apiTokenInstance }}/{{ $('HTTP Request').first().json.receiptId }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        352,
+        256
+      ],
+      "id": "999e94c2-b755-44b6-8a0f-ac8c83852445",
+      "name": "Delete Notification"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all FAQ records from Google Sheets\nconst rows = $('Get row(s) in sheet')\n  .all()\n  .map(item => item.json);\n\n// Get the customer's actual WhatsApp question\nconst customerQuestion = $('HTTP Request')\n  .first()\n  .json.body.messageData.textMessageData.textMessage;\n\n// Normalize text for reliable comparison\nfunction normalize(text) {\n  return String(text || '')\n    .toLowerCase()\n    .replace(/[^\\w\\s]/g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\n// Normalize customer question\nconst question = normalize(customerQuestion);\n\n// Known alternative question formats\nconst aliases = {\n  'what does mrs do': 'what is mrs',\n  'tell me about mrs': 'what is mrs',\n  'what is mrs platform': 'what is mrs',\n  'is a laptop required': 'do i need a laptop',\n  'do i require a laptop': 'do i need a laptop',\n  'will i get a certificate': 'will i receive a certificate',\n  'do we receive a certificate': 'will i receive a certificate'\n};\n\nconst finalQuestion = aliases[question] || question;\n\n// Find the exact matching FAQ question\nconst matchedFAQ = rows.find(row =>\n  normalize(row.Question) === finalQuestion\n);\n\n// Return the corresponding answer\nconst finalAnswer = matchedFAQ\n  ? String(matchedFAQ.Answer).trim()\n  : 'NOT_FOUND';\n\nreturn [\n  {\n    json: {\n      text: finalAnswer,\n      customerQuestion: customerQuestion,\n      matchedQuestion: matchedFAQ?.Question || null\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -624
+      ],
+      "id": "592d1a1d-87c8-416e-a3c7-cc91c6bf95d2",
+      "name": "Final FAQ Matcher"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "config": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Filter Incoming Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Incoming Messages": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Prepare FAQ Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare FAQ Context": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate AI Answer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Answer": {
+      "main": [
+        [
+          {
+            "node": "Final FAQ Matcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check AI Answer": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send FAQ Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send Fallback Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send FAQ Reply": {
+      "main": [
+        [
+          {
+            "node": "Delete Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Fallback Reply": {
+      "main": [
+        [
+          {
+            "node": "Alert MRS - Unanswered Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert MRS - Unanswered Question": {
+      "main": [
+        [
+          {
+            "node": "Delete Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final FAQ Matcher": {
+      "main": [
+        [
+          {
+            "node": "Check AI Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7e1546d0-bc6f-46e2-9737-e04ea5f08917",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "S9MV0qaLw6WJ8eAw",
+  "tags": []
+}
