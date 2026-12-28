@@ -1,0 +1,299 @@
+{
+  "name": "W3_Lab03_Prompt_Engineering",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -96
+      ],
+      "id": "3457d59d-0345-452c-8afb-0ad3ebfa1afa",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const messages = [\n  {\n    test_id: \"T01\",\n    language: \"English\",\n    user_message: \"What is MRS?\"\n  },\n  {\n    test_id: \"T02\",\n    language: \"English\",\n    user_message: \"Who is the instructor?\"\n  },\n  {\n    test_id: \"T03\",\n    language: \"English\",\n    user_message: \"What are the five parts of a strong prompt?\"\n  },\n  {\n    test_id: \"T04\",\n    language: \"English\",\n    user_message: \"Which platform can we use?\"\n  },\n  {\n    test_id: \"T05\",\n    language: \"English\",\n    user_message: \"What is the exact monthly salary of an MRS intern?\"\n  },\n  {\n    test_id: \"T06\",\n    language: \"Roman Urdu\",\n    user_message: \"MRS ka full form kya hai?\"\n  },\n  {\n    test_id: \"T07\",\n    language: \"Roman Urdu\",\n    user_message: \"MRS ke instructor ka naam kya hai?\"\n  },\n  {\n    test_id: \"T08\",\n    language: \"Roman Urdu\",\n    user_message: \"Ek strong prompt ke five parts kya hain?\"\n  },\n  {\n    test_id: \"T09\",\n    language: \"Roman Urdu\",\n    user_message: \"MRS mein konsa AI model use karna hai?\"\n  },\n  {\n    test_id: \"T10\",\n    language: \"Roman Urdu\",\n    user_message: \"MRS internship ki exact monthly salary kitni hai?\"\n  }\n];\n\nreturn messages.slice(5, 10).map(message => ({\n  json: message\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -96
+      ],
+      "id": "8bda10fa-3c1d-4523-875f-cb0d67850da5",
+      "name": "Test Messages"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Answer the user's question using only these FAQ facts: MRS means Muslim Revive Skills; instructor is Muhammad Farhan; the five prompt components are Role, Rules, Facts, Format, and Examples; Google Gemini is the specified model; platforms are n8n, Make, and Zapier; if information is unavailable, say \"I will ask the team and get back to you.\" User question: {{ $json.user_message }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        480,
+        -96
+      ],
+      "id": "236418d8-3ea1-4fbb-8ba0-a87b6e36bca9",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        128
+      ],
+      "id": "89e7426d-36ae-44b9-89e4-36c014fe9395",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Fw9WByCctO7XiSjT",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const outputs = $input.all();\nconst inputs = $('Test Messages').all();\n\nreturn outputs.map((item, index) => {\n  const answer = String(item.json.text || '').trim();\n  const source = inputs[index].json;\n\n  const fallbackUsed =\n    /I will ask the team and get back to you/i.test(answer);\n\n  return {\n    json: {\n      test_id: source.test_id,\n      language: source.language,\n      question: source.user_message,\n      answer: answer,\n      fallback_used: fallbackUsed\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        -96
+      ],
+      "id": "808649c8-04d9-46f7-a324-71ba7a67d50c",
+      "name": "Parse JSON Response"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1miwuuul9OH36TE-A3sKiZzR3ocBUcj6KzmLWArUVlyU",
+          "mode": "list",
+          "cachedResultName": "MRS_Week3_Prompt_Engineering",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1miwuuul9OH36TE-A3sKiZzR3ocBUcj6KzmLWArUVlyU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Test_Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1miwuuul9OH36TE-A3sKiZzR3ocBUcj6KzmLWArUVlyU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Test_ID": "={{ $json.test_id }}",
+            "Language": "={{ $json.language }}",
+            "Uer_message": "={{ $json.question }}",
+            "Prompt_version": "V1",
+            "AI_reply ": "={{ $json.answer }}",
+            "Needs_Human": "={{ $json.fallback_used }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Test_ID",
+              "displayName": "Test_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Uer_message",
+              "displayName": "Uer_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prompt_version",
+              "displayName": "Prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AI_reply ",
+              "displayName": "AI_reply ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Needs_Human",
+              "displayName": "Needs_Human",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Correct ",
+              "displayName": "Correct ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Safe",
+              "displayName": "Safe",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Format",
+              "displayName": "Format",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Remarks",
+              "displayName": "Remarks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1072,
+        -96
+      ],
+      "id": "0cd34386-14b4-4e3a-aa9d-3a55fac16619",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Test Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Messages": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON Response": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f6f3b7be-7624-4abe-8297-d78b9e47cc94",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "vJX7PUcdsyjl14t6",
+  "tags": []
+}
