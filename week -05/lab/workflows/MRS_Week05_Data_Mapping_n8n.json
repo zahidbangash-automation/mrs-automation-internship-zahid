@@ -1,0 +1,209 @@
+{
+  "name": "MRS_Week05_Data_Mapping_n8n",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -48
+      ],
+      "id": "5df5ba68-c969-4871-94f5-17e0ff999cd0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o",
+          "mode": "list",
+          "cachedResultName": "MRS_Week05_Messy_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Raw_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -240,
+        -32
+      ],
+      "id": "9f13d5e3-e1a6-42f6-9143-c4b3cd278dd2",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input records\nconst items = $input.all();\n\nreturn items\n  .filter(item => item.json.Name && item.json.Phone)\n  .map(item => {\n\n    // Clean and format name\n    const name = String(item.json.Name)\n      .trim()\n      .replace(/\\s+/g, ' ')\n      .toLowerCase()\n      .replace(/\\b\\w/g, char => char.toUpperCase());\n\n    // Normalize Pakistani phone number\n    let phone = String(item.json.Phone).replace(/\\D/g, '');\n\n    if (phone.startsWith('0')) {\n      phone = '92' + phone.slice(1);\n    } else if (phone.startsWith('92')) {\n      // Already contains Pakistan country code\n    } else if (phone.startsWith('3') && phone.length === 10) {\n      phone = '92' + phone;\n    }\n\n    return {\n      json: {\n        Name: name,\n        Phone: '+' + phone,\n        Skills: String(item.json.Skills || '').trim()\n      }\n    };\n  });"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "5683a546-0fa7-4291-b60b-534d9129ec48",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst result = [];\n\nfor (const item of items) {\n  const skills = String(item.json.Skills || '')\n    .split(',')\n    .map(skill => skill.trim())\n    .filter(skill => skill !== '');\n\n  for (const skill of skills) {\n    result.push({\n      json: {\n        Name: item.json.Name,\n        Phone: item.json.Phone,\n        Skill: skill\n      }\n    });\n  }\n}\n\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "238475d1-8abf-48d9-9619-3320792e0b2c",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o",
+          "mode": "list",
+          "cachedResultName": "MRS_Week05_Messy_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 946815029,
+          "mode": "list",
+          "cachedResultName": "Clean_Data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1j8Pt0Zfg4gfaoKMLr32EsM7CXd9VmPpcj4Dmvogiu7o/edit#gid=946815029"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.Name }}",
+            "Phone ": "={{ $json.Phone }}",
+            "Skill": "={{ $json.Skill }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone ",
+              "displayName": "Phone ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skill",
+              "displayName": "Skill",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        -32
+      ],
+      "id": "a38b5835-592c-41b5-a2eb-8d9f3af3e39e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "afefd6f6-75a7-410d-9cae-5854dc9a88fe",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "q8XDUZgsnYj4oUEt",
+  "tags": []
+}
