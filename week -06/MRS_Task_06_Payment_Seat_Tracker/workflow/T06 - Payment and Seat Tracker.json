@@ -1,0 +1,772 @@
+{
+  "name": "T06 - Payment and Seat Tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 22
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -624,
+        -16
+      ],
+      "id": "6ea488d9-768b-4ca5-a054-ca80ddd8fba4",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0",
+          "mode": "list",
+          "cachedResultName": "MRS_Task_06_Payment_Seat_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Seats",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -368,
+        -16
+      ],
+      "id": "d2dadfaa-8d63-420d-8cce-e208403e8c33",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = Date.now();\n\nreturn $input.all().map(i => {\n  const r = i.json;\n  let action = 'none';\n\n  if (r.Status === 'Selected' && r.SelectedAt) {\n\n    const h = (\n      now - new Date(\n        r.SelectedAt.replace(' ', 'T') + '+05:00'\n      ).getTime()\n    ) / 36e5;\n\n    if (h >= 72) {\n      action = 'expire';\n    }\n    else if (h >= 24 && !r.ReminderSentAt) {\n      action = 'remind';\n    }\n  }\n\n  return {\n    json: {\n      ...r,\n      action\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -16
+      ],
+      "id": "ec2927c5-3e72-46f5-b3d2-1205d8d09792",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "remind",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7d41acbf-29de-4bf8-aaa1-296a25b68c4b"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "remind"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b5349948-cd1d-4121-92b8-a9639e76ac97",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "expire",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "expire"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        96,
+        -112
+      ],
+      "id": "9f45a923-7ccb-4200-84cf-1cafc3fa3327",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "sendTo": "zahidbangash159@gmail.com",
+        "subject": "Payment Reminder – MRS",
+        "message": "=<div style=\"font-family: Arial, sans-serif; padding: 20px;\">    <h2>Payment Reminder - MRS</h2>    <p>Hello {{ $json.Name }},</p>    <p>     This is a friendly reminder that your seat has been reserved.   </p>    <p>     Please complete your payment within the next     <strong>48 hours</strong> to confirm your seat.   </p>    <p>     If you have already made the payment,     please ignore this reminder.   </p>    <br>    <p>Thank you,<br>   <strong>MRS Team</strong></p>  </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        -208
+      ],
+      "id": "c0e0bd82-cd91-49da-8071-c53adee4d9f8",
+      "name": "Send a message",
+      "webhookId": "e471b823-9210-4dbd-b63c-6c7df48f42ad",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "et06EIAvjYNEnS9Y",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0",
+          "mode": "list",
+          "cachedResultName": "MRS_Task_06_Payment_Seat_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Seats",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Switch').item.json.Name }}",
+            "ReminderSentAt": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SelectedAt",
+              "displayName": "SelectedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ReminderSentAt",
+              "displayName": "ReminderSentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ExpiredAt",
+              "displayName": "ExpiredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        -208
+      ],
+      "id": "b6344c4d-f179-4ca3-8e2c-3ff1eccae625",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0",
+          "mode": "list",
+          "cachedResultName": "MRS_Task_06_Payment_Seat_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Seats",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('Switch').item.json.Name }}",
+            "Status": "Expired",
+            "ExpiredAt": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SelectedAt",
+              "displayName": "SelectedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ReminderSentAt",
+              "displayName": "ReminderSentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ExpiredAt",
+              "displayName": "ExpiredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        304,
+        16
+      ],
+      "id": "3d94e34b-31af-48ef-ae1d-9ebafc439d8e",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0",
+          "mode": "list",
+          "cachedResultName": "MRS_Task_06_Payment_Seat_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Seats",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Waitlist"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        16
+      ],
+      "id": "df4406fc-9894-4b9a-b344-894f1f458cbc",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $input.all();\n\nif (candidates.length === 0) {\n  return [];\n}\n\n// Select the first person in the waitlist\nreturn [candidates[0]];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        16
+      ],
+      "id": "8b096473-3c70-4e08-b3fd-da349ec326a6",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0",
+          "mode": "list",
+          "cachedResultName": "MRS_Task_06_Payment_Seat_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Seats",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AyVJsYQ6VFI_H6ZWN9JJ0Fz23VDgReT8x13ilzfsBe0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.Name }}",
+            "Status": "Selected",
+            "SelectedAt": "={{ $now.setZone('Asia/Karachi').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SelectedAt",
+              "displayName": "SelectedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ReminderSentAt",
+              "displayName": "ReminderSentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ExpiredAt",
+              "displayName": "ExpiredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        16
+      ],
+      "id": "81a0f038-a8c8-4751-9e06-e9790bcd974a",
+      "name": "Update row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "5N09ADVZEb83LDMF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet1').item.json.Email }}",
+        "subject": "Congratulations! A Seat Is Available – MRS",
+        "message": "=<div style=\"font-family: Arial, sans-serif; padding: 20px;\">   <h2>Congratulations, {{ $json.Name }}!</h2>    <p>Good news! A seat has become available, and you have been selected from our waiting list.</p>    <p>Your status has now been updated to <strong>Selected</strong>.</p>    <p>Please complete your payment within the next 48 hours to confirm your seat.</p>    <p>If you have any questions, please contact our team.</p>    <p>Best regards,<br>   MRS Team</p> </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        16
+      ],
+      "id": "a48df2b6-48c3-408a-bee0-db5ce106b7e9",
+      "name": "Send a message1",
+      "webhookId": "dd45eca4-1a0b-4470-aa9e-b0dfb4e69029",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "et06EIAvjYNEnS9Y",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        16
+      ],
+      "id": "3898f044-e864-433d-a3f5-ad704eb6aa20",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code in JavaScript').item.json.Email }}",
+        "subject": "Payment Deadline Expired – Your MRS Seat Has Been Released",
+        "message": "=<div style=\"font-family: Arial, sans-serif; padding: 20px;\">   <h2>Payment Deadline Expired – MRS</h2>    <p>Hello {{ $('Code in JavaScript').item.json.Name }},</p>    <p>     This is to inform you that your payment deadline     has expired.   </p>    <p>     Since we have not received your payment within     the given time, your reserved seat has been released.   </p>    <p>     We appreciate your interest in Muslim Revive Skills.   </p>    <p>     Best regards,<br>     MRS Team   </p> </div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        16
+      ],
+      "id": "3ca6171c-3a02-42f6-aec9-f345f50c5aa8",
+      "name": "Send a message2",
+      "webhookId": "7ab2eb66-c8d8-408a-a909-4857708eeb5c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "et06EIAvjYNEnS9Y",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Karachi",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false,
+    "redactCallerExecutions": true
+  },
+  "versionId": "ededf6a5-1b87-4857-b8d3-c3438786e009",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b79f9a28450a8d90e1ba96356a76bf8b7d700bfeb16455907be3a44990e05b9"
+  },
+  "nodeGroups": [],
+  "id": "jS3H8ABA88tbpdkR",
+  "tags": []
+}
